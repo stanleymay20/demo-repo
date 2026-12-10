@@ -509,6 +509,53 @@ def verify(bundle, keys, review_keys=None):
     return True, "valid", len(records), head
 
 
+ANCHOR_SCHEMA = "agentshield-head-anchor-v1"
+ANCHOR_STATEMENT_KEYS = {
+    "schema_version", "stream_id", "sequence", "head_envelope_hash", "audit_key_id", "observed_at_utc",
+}
+
+
+def tenant_error(records, expected_tenant):
+    """Every record must belong to expected_tenant (finding N9)."""
+    admitted = set()
+    for index, record in enumerate(records):
+        event = record["event"]
+        kind = record_type_for_event(event)
+        metadata = event.get("metadata") if isinstance(event.get("metadata"), dict) else {}
+        if (kind == "policy_decision" and metadata.get("authorization_scope_digest")
+                and metadata.get("authorization_tenant") == expected_tenant):
+            admitted.add(event.get("request_id"))
+            continue
+        if kind == "execution_lifecycle" and event.get("request_id") in admitted:
+            continue
+        return "record does not belong to the expected tenant", index
+    return None, None
+
+
+def anchor_error(anchor, records, expected_stream_id=None):
+    """Check an anchor receipt against the verified records (finding N11)."""
+    if not isinstance(anchor, dict) or set(anchor) != {"statement", "statement_digest", "external_reference"}:
+        return "anchor receipt fields do not match the v1 profile"
+    statement = anchor["statement"]
+    if not isinstance(statement, dict) or set(statement) != ANCHOR_STATEMENT_KEYS:
+        return "anchor statement fields do not match the v1 profile"
+    if statement["schema_version"] != ANCHOR_SCHEMA:
+        return "unsupported anchor statement schema"
+    if hashlib.sha256(canonical_bytes(statement)).hexdigest() != anchor["statement_digest"]:
+        return "statement digest does not match the statement"
+    if expected_stream_id is not None and statement["stream_id"] != expected_stream_id:
+        return "anchor is for a different stream"
+    seq = statement["sequence"]
+    if type(seq) is not int or not 0 <= seq < len(records):
+        return "anchored sequence is not in the bundle"
+    envelope = records[seq]["envelope"]
+    if envelope_hash(envelope) != statement["head_envelope_hash"]:
+        return "anchored head hash does not match the bundle record"
+    if envelope.get("key_id") != statement["audit_key_id"]:
+        return "anchored audit key id does not match the bundle record"
+    return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Verify AgentShield audit evidence and human-review proofs offline."
@@ -522,12 +569,26 @@ def main(argv=None):
         "--review-pubkey", action="append", default=[], metavar="KEY_ID=HEX",
         help="Trusted raw human-review Ed25519 public key; required for REVIEW execution proofs",
     )
+    parser.add_argument("--expected-tenant", help="Fail unless every record belongs to this tenant")
+    parser.add_argument("--anchor", help="Path to an anchor receipt JSON to check against the bundle")
+    parser.add_argument("--expected-stream", help="Stream id the anchor receipt must name")
     args = parser.parse_args(argv)
     try:
         keys = parse_keys(args.pubkey, option="--pubkey", required=True)
         review_keys = parse_keys(args.review_pubkey, option="--review-pubkey", required=False)
         bundle = json.loads(Path(args.bundle).read_text(encoding="utf-8"))
         valid, reason, verified, head = verify(bundle, keys, review_keys)
+        if valid and args.expected_tenant:
+            error, index = tenant_error(bundle["records"], args.expected_tenant)
+            if error:
+                valid, reason, verified = False, error, index
+        if valid and args.anchor:
+            anchor = json.loads(Path(args.anchor).read_text(encoding="utf-8"))
+            error = anchor_error(anchor, bundle["records"], args.expected_stream)
+            if error:
+                valid, reason = False, error
+            else:
+                reason = "valid; anchor commits to a verified record (provider immutability not checked)"
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError, TypeError, KeyError) as exc:
         # Hostile input must yield a structured "invalid" verdict, never a traceback.
         print(json.dumps({"valid": False, "error": str(exc)}), file=sys.stderr)

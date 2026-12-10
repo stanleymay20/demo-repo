@@ -20,6 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
+import os
 import secrets
 from typing import Any, Mapping, Protocol
 
@@ -28,7 +29,7 @@ from .audit import AuditEnvelope, AuditSigner, AuditTrail
 from .authorization import AuthorizationScope, ScopeStatus, check_action_scope
 from .detectors import DetectionResult
 from .events import (
-    AuditEvent, ExecutionAuditEvent, build_execution_audit_event, evaluation_digest,
+    EVENT_SCHEMA_VERSION, AuditEvent, ExecutionAuditEvent, build_execution_audit_event, evaluation_digest,
 )
 from .effects import check_effect_scope, effect_digest_from_payload_digest
 from .grants import GrantAuthorityProtocol, GrantStatus, grant_record_digest
@@ -45,6 +46,34 @@ from .tools import ToolRegistry, ToolVerificationStatus, verify_action_descripto
 _PROCESS_AUDIT_TRAIL = AuditTrail(
     AuditSigner({"process-ephemeral": secrets.token_bytes(32)}, active_key_id="process-ephemeral")
 )
+
+
+def strict_evidence_default() -> bool:
+    """Strict evidence mode is on when AGENTSHIELD_STRICT_EVIDENCE=1 (finding N10)."""
+
+    return os.environ.get("AGENTSHIELD_STRICT_EVIDENCE", "").strip() == "1"
+
+
+def _strict_evidence_problem(trail: Any, request_id: str) -> str | None:
+    """Return why ``trail`` cannot serve as mandatory, independently verifiable evidence."""
+
+    if trail is None:
+        return "strict evidence mode requires an explicit audit trail"
+    if trail is _PROCESS_AUDIT_TRAIL:
+        return "strict evidence mode refuses the process-ephemeral audit trail"
+    signer = getattr(trail, "_signer", None) or getattr(getattr(trail, "_inner", None), "_signer", None)
+    if signer is not None and type(signer).__name__ != "Ed25519AuditSigner":
+        return "strict evidence mode requires an Ed25519-signed audit trail"
+    try:
+        events = trail.events
+    except Exception as exc:  # durable trail unreadable: fail closed
+        return f"strict evidence mode could not read the audit trail: {type(exc).__name__}"
+    for item in events:
+        mapped = item.to_dict() if hasattr(item, "to_dict") else item
+        if (isinstance(mapped, Mapping) and mapped.get("event_schema_version") == EVENT_SCHEMA_VERSION
+                and mapped.get("request_id") == request_id):
+            return None
+    return "strict evidence mode requires the signed policy decision to be recorded before execution"
 
 
 class ExecutionStatus(str, Enum):
@@ -191,8 +220,14 @@ def enforce_and_execute(
     evaluation_signature: EvaluationSignature | None = None,
     evaluation_verifier: EvaluationVerifier | None = None,
     audit_trail: AuditTrail | None = None,
+    strict_evidence: bool | None = None,
 ) -> ExecutionResult:
-    """Dispatch only when evaluated authority remains valid, then audit the outcome."""
+    """Dispatch only when evaluated authority remains valid, then audit the outcome.
+
+    With ``strict_evidence`` (default: the AGENTSHIELD_STRICT_EVIDENCE=1 environment flag),
+    nothing is dispatched unless a durable Ed25519 trail is supplied and already holds the
+    signed policy decision for this request.
+    """
 
     # Exact types make every later attribute read return the value the seal or
     # signature authenticates. A subclass could otherwise serve forged fields to the
@@ -501,6 +536,14 @@ def enforce_and_execute(
             decision=decision,
             reason="unknown policy decision failed closed",
         )
+
+    if strict_evidence if strict_evidence is not None else strict_evidence_default():
+        problem = _strict_evidence_problem(audit_trail, event.request_id)
+        if problem is not None:
+            return ExecutionResult(
+                status=ExecutionStatus.BLOCKED, decision=decision, reason=problem,
+                review_approval_id=approval_id, review_approval_digest=approval_digest,
+            )
 
     consume_status, consumed_record = grant_authority.consume(authorization_scope)
     if consume_status is not GrantStatus.VALID or consumed_record is None:

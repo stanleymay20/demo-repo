@@ -43,6 +43,13 @@ def _event_mapping(event: Any) -> dict[str, Any]:
         raise ValueError("audit event must be portable strict JSON") from exc
 
 
+
+def _positive_ms(value: int) -> int:
+    if type(value) is not int or value <= 0:
+        raise ValueError("timeouts must be positive integers (milliseconds)")
+    return value
+
+
 class PostgresAuditTrail:
     """Database-serialized Ed25519 audit chain for one logical evidence stream."""
 
@@ -53,6 +60,8 @@ class PostgresAuditTrail:
         *,
         stream_id: str,
         table_name: str = "agentshield_audit_events",
+        lock_timeout_ms: int = 5000,
+        statement_timeout_ms: int = 10000,
     ) -> None:
         if not _TABLE_RE.fullmatch(table_name):
             raise ValueError("table_name must be a simple SQL identifier")
@@ -64,6 +73,9 @@ class PostgresAuditTrail:
         self._signer = signer
         self._stream_id = stream_id.strip()
         self._table = table_name
+        # Finding N12: bounded waits on the per-stream advisory lock and on statements.
+        self._lock_timeout_ms = _positive_ms(lock_timeout_ms)
+        self._statement_timeout_ms = _positive_ms(statement_timeout_ms)
 
     @contextmanager
     def _transaction(self):
@@ -72,6 +84,8 @@ class PostgresAuditTrail:
             if conn.autocommit:
                 raise ValueError("PostgresAuditTrail requires autocommit=False")
             with conn.cursor() as cur:
+                cur.execute(f"SET LOCAL lock_timeout = {self._lock_timeout_ms}")
+                cur.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
                 yield cur
             conn.commit()
         except Exception:
@@ -82,6 +96,9 @@ class PostgresAuditTrail:
 
     def ensure_schema(self) -> None:
         with self._transaction() as cur:
+            cur.execute("SHOW server_encoding")
+            if str(cur.fetchone()[0]).upper() not in ("UTF8", "UTF-8"):
+                raise ValueError("AgentShield requires a UTF8 PostgreSQL database")
             cur.execute(f"""
                 CREATE TABLE IF NOT EXISTS {self._table} (
                     stream_id TEXT NOT NULL,

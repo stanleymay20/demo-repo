@@ -3,35 +3,280 @@
   "updated": "2026-12-10",
   "note": "Finding -> requirement -> implementation -> test traceability. Status values: implemented_tested, partial, proposed, not_started. 'implemented_tested' means tests in this repository pass; it does not mean independently reviewed.",
   "requirements": [
-    {"id": "REQ-ID-1", "text": "Every agent has an attributable, revocable, short-lived credential", "findings": ["MSFT-2026-12-08", "OBS-001"],
-     "implementation": ["agentshield/platform/communication.py:AgentRegistry"], "tests": ["test_platform_communication.py::test_unknown_sender_is_blocked", "test_platform_communication.py::test_revoked_sender_is_blocked", "test_platform_communication.py::test_expired_credential_is_blocked"], "status": "implemented_tested"},
-    {"id": "REQ-COM-1", "text": "No agent-to-agent message without an allowlisted channel", "findings": ["OBS-001"],
-     "implementation": ["agentshield/platform/communication.py:CommunicationFirewall"], "tests": ["test_platform_communication.py::test_channel_not_on_allowlist_is_blocked"], "status": "implemented_tested"},
-    {"id": "REQ-COM-2", "text": "Writes to and reads from agent-shared resources are mediated, attributed and evidenced; direct access is prevented by the OS", "findings": ["OBS-001"],
-     "implementation": ["agentshield/platform/shared_resources.py"], "tests": ["test_platform_shared_resources.py::SharedResourceBrokerTests", "test_platform_shared_resources.py::OperatingSystemIsolationTests"], "status": "partial",
-     "limitations": "Covers broker-owned file storage only; databases, queues, caches and memory stores still need adapters."},
-    {"id": "REQ-COM-3", "text": "Opacity and drift signals escalate to human review, never allow", "findings": ["OBS-006", "R3"],
-     "implementation": ["agentshield/platform/communication.py:opacity_score", "agentshield/platform/communication.py:LegibilityBaseline"], "tests": ["experiments/acf_v1_signal_evaluation.py", "test_platform_communication.py::test_encoded_blob_in_legible_field_requires_review"], "status": "implemented_tested"},
-    {"id": "REQ-COM-4", "text": "Latent/tensor payloads only on declared opaque channels with size, identity and provenance limits", "findings": ["Interlat-ACL-2026"],
-     "implementation": ["agentshield/platform/communication.py:FieldKind.OPAQUE"], "tests": ["test_platform_communication.py::test_same_blob_in_authorized_opaque_field_is_allowed"], "status": "partial"},
-    {"id": "REQ-MON-1", "text": "Cross-run, cross-agent coordination graph with statistical signals", "findings": ["OBS-001"],
-     "implementation": ["agentshield/platform/coordination.py"], "tests": ["test_platform_shared_resources.py::CoordinationAnalyzerTests", "experiments/coordination_detection_evaluation.py"], "status": "implemented_tested",
-     "limitations": "Structural signals cannot distinguish undeclared legitimate sharing from a board; name-only channels are invisible."},
-    {"id": "REQ-DST-1", "text": "Replay protection, rate limits, emergency stop and revocation are durable and shared across workers; state failure denies", "findings": ["ACF-v1-residual-4"],
-     "implementation": ["agentshield/platform/security_state.py"], "tests": ["test_platform_postgres_security_state.py"], "status": "implemented_tested"},
-    {"id": "REQ-ISO-1", "text": "Agents run without network egress, as unprivileged users, with quotas and external termination", "findings": ["OBS-002", "OBS-003"],
-     "implementation": ["agentshield/platform/containment.py"], "tests": ["test_platform_shared_resources.py::ContainmentTests"], "status": "partial",
-     "limitations": "Namespaces only; VM isolation (Firecracker/gVisor) untested; shared-hardware covert channels remain."},
-    {"id": "REQ-NET-1", "text": "Default-deny egress; alert on violations", "findings": ["OBS-002"],
-     "implementation": ["agentshield/platform/containment.py (network namespace)"], "tests": ["test_platform_shared_resources.py::ContainmentTests::test_no_network_egress_but_broker_socket_works"], "status": "partial",
-     "limitations": "Deny is enforced; allowlisted egress via a proxy and violation alerting are not implemented."},
-    {"id": "REQ-CTL-1", "text": "Only non-agent principals can set or lift the emergency stop; stop is durable", "findings": ["MSFT-2026-12-08"],
-     "implementation": ["communication.py:emergency_stop", "security_state.py"], "tests": ["test_platform_communication.py::test_emergency_stop_blocks_everything_and_only_humans_operate_it", "test_platform_postgres_security_state.py::test_stop_and_revocation_are_visible_to_other_workers"], "status": "implemented_tested"},
-    {"id": "REQ-EVD-1", "text": "No delivery or storage without evidence; no raw payload in evidence", "findings": ["MSFT-2026-12-08"],
-     "implementation": ["communication.py:_finish", "shared_resources.py:_finish"], "tests": ["test_platform_communication.py::test_audit_failure_blocks_delivery", "test_platform_shared_resources.py::test_audit_failure_means_nothing_is_written"], "status": "implemented_tested"},
-    {"id": "REQ-REM-1", "text": "Agents cannot register, reinstate or self-grant; revocation is terminal", "findings": ["Brief-2026-12-10-s10"],
-     "implementation": ["communication.py:AgentRegistry"], "tests": ["test_platform_communication.py::test_agents_cannot_reinstate_or_register_and_revocation_is_terminal"], "status": "implemented_tested"},
-    {"id": "REQ-REV-1", "text": "Human release of REVIEW-held messages and objects with signed approval", "findings": ["ACF-v1-residual-8"],
-     "implementation": [], "tests": [], "status": "not_started"}
+    {
+      "id": "REQ-ID-1",
+      "text": "Every agent has an attributable, revocable, short-lived credential",
+      "findings": [
+        "MSFT-2026-12-08",
+        "OBS-001"
+      ],
+      "implementation": [
+        "agentshield/platform/communication.py:AgentRegistry"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_unknown_sender_is_blocked",
+        "test_platform_communication.py::test_revoked_sender_is_blocked",
+        "test_platform_communication.py::test_expired_credential_is_blocked"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-COM-1",
+      "text": "No agent-to-agent message without an allowlisted channel",
+      "findings": [
+        "OBS-001"
+      ],
+      "implementation": [
+        "agentshield/platform/communication.py:CommunicationFirewall"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_channel_not_on_allowlist_is_blocked"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-COM-2",
+      "text": "Writes to and reads from agent-shared resources are mediated, attributed and evidenced; direct access is prevented by the OS",
+      "findings": [
+        "OBS-001"
+      ],
+      "implementation": [
+        "agentshield/platform/shared_resources.py"
+      ],
+      "tests": [
+        "test_platform_shared_resources.py::SharedResourceBrokerTests",
+        "test_platform_shared_resources.py::OperatingSystemIsolationTests"
+      ],
+      "status": "partial",
+      "limitations": "Covers broker-owned file storage only; databases, queues, caches and memory stores still need adapters."
+    },
+    {
+      "id": "REQ-COM-3",
+      "text": "Opacity and drift signals escalate to human review, never allow",
+      "findings": [
+        "OBS-006",
+        "R3"
+      ],
+      "implementation": [
+        "agentshield/platform/communication.py:opacity_score",
+        "agentshield/platform/communication.py:LegibilityBaseline"
+      ],
+      "tests": [
+        "experiments/acf_v1_signal_evaluation.py",
+        "test_platform_communication.py::test_encoded_blob_in_legible_field_requires_review"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-COM-4",
+      "text": "Latent/tensor payloads only on declared opaque channels with size, identity and provenance limits",
+      "findings": [
+        "Interlat-ACL-2026"
+      ],
+      "implementation": [
+        "agentshield/platform/communication.py:FieldKind.OPAQUE"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_same_blob_in_authorized_opaque_field_is_allowed"
+      ],
+      "status": "partial"
+    },
+    {
+      "id": "REQ-MON-1",
+      "text": "Cross-run, cross-agent coordination graph with statistical signals",
+      "findings": [
+        "OBS-001"
+      ],
+      "implementation": [
+        "agentshield/platform/coordination.py"
+      ],
+      "tests": [
+        "test_platform_shared_resources.py::CoordinationAnalyzerTests",
+        "experiments/coordination_detection_evaluation.py"
+      ],
+      "status": "implemented_tested",
+      "limitations": "Structural signals cannot distinguish undeclared legitimate sharing from a board; name-only channels are invisible."
+    },
+    {
+      "id": "REQ-DST-1",
+      "text": "Replay protection, rate limits, emergency stop and revocation are durable and shared across workers; state failure denies",
+      "findings": [
+        "ACF-v1-residual-4"
+      ],
+      "implementation": [
+        "agentshield/platform/security_state.py"
+      ],
+      "tests": [
+        "test_platform_postgres_security_state.py"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-ISO-1",
+      "text": "Agents run without network egress, as unprivileged users, with quotas and external termination",
+      "findings": [
+        "OBS-002",
+        "OBS-003"
+      ],
+      "implementation": [
+        "agentshield/platform/containment.py"
+      ],
+      "tests": [
+        "test_platform_shared_resources.py::ContainmentTests"
+      ],
+      "status": "partial",
+      "limitations": "Namespaces only; VM isolation (Firecracker/gVisor) untested; shared-hardware covert channels remain."
+    },
+    {
+      "id": "REQ-NET-1",
+      "text": "Default-deny egress; alert on violations",
+      "findings": [
+        "OBS-002"
+      ],
+      "implementation": [
+        "agentshield/platform/containment.py (network namespace)"
+      ],
+      "tests": [
+        "test_platform_shared_resources.py::ContainmentTests::test_no_network_egress_but_broker_socket_works"
+      ],
+      "status": "partial",
+      "limitations": "Deny is enforced; allowlisted egress via a proxy and violation alerting are not implemented."
+    },
+    {
+      "id": "REQ-CTL-1",
+      "text": "Only non-agent principals can set or lift the emergency stop; stop is durable",
+      "findings": [
+        "MSFT-2026-12-08"
+      ],
+      "implementation": [
+        "communication.py:emergency_stop",
+        "security_state.py"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_emergency_stop_blocks_everything_and_only_humans_operate_it",
+        "test_platform_postgres_security_state.py::test_stop_and_revocation_are_visible_to_other_workers"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-EVD-1",
+      "text": "No delivery or storage without evidence; no raw payload in evidence",
+      "findings": [
+        "MSFT-2026-12-08"
+      ],
+      "implementation": [
+        "communication.py:_finish",
+        "shared_resources.py:_finish"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_audit_failure_blocks_delivery",
+        "test_platform_shared_resources.py::test_audit_failure_means_nothing_is_written"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-REM-1",
+      "text": "Agents cannot register, reinstate or self-grant; revocation is terminal",
+      "findings": [
+        "Brief-2026-12-10-s10"
+      ],
+      "implementation": [
+        "communication.py:AgentRegistry"
+      ],
+      "tests": [
+        "test_platform_communication.py::test_agents_cannot_reinstate_or_register_and_revocation_is_terminal"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-REV-1",
+      "text": "Human release of REVIEW-held messages and objects with signed approval",
+      "findings": [
+        "ACF-v1-residual-8"
+      ],
+      "implementation": [],
+      "tests": [],
+      "status": "not_started"
+    },
+    {
+      "id": "REQ-N9",
+      "text": "Evidence streams, receipts, exports and verification are tenant-isolated",
+      "findings": [
+        "PR10-N9"
+      ],
+      "implementation": [
+        "agentshield/platform/tenancy.py",
+        "tools/agentshield_verify.py --expected-tenant"
+      ],
+      "tests": [
+        "test_platform_security_findings.py::TenantIsolationTests",
+        "test_platform_security_findings.py::StandaloneVerifierTenantAnchorTests"
+      ],
+      "status": "implemented_tested",
+      "limitations": "Isolation is per stream; Merkle inclusion proofs (receipts v2) not implemented. Callers must route each tenant to TenantStreams."
+    },
+    {
+      "id": "REQ-N10",
+      "text": "Strict mode: no dispatch without a durable Ed25519 trail already holding the signed decision",
+      "findings": [
+        "PR10-N10"
+      ],
+      "implementation": [
+        "agentshield/platform/execution.py:strict_evidence"
+      ],
+      "tests": [
+        "test_platform_security_findings.py::StrictEvidenceTests"
+      ],
+      "status": "implemented_tested",
+      "limitations": "Opt-in (parameter or AGENTSHIELD_STRICT_EVIDENCE=1) to keep existing integrations working; the MCP gateway always runs strict."
+    },
+    {
+      "id": "REQ-N11",
+      "text": "Offline anchor-receipt verification; anchor only verified heads",
+      "findings": [
+        "PR10-N11"
+      ],
+      "implementation": [
+        "agentshield/platform/anchors.py:verify_anchor_receipt",
+        "anchors.py:publish_verified_head_anchor",
+        "tools/agentshield_verify.py --anchor"
+      ],
+      "tests": [
+        "test_platform_security_findings.py::AnchorVerificationTests"
+      ],
+      "status": "implemented_tested",
+      "limitations": "Cannot prove the external provider's immutability or timing; that requires fetching the reference from the provider."
+    },
+    {
+      "id": "REQ-N12",
+      "text": "Bounded lock and statement waits on every PostgreSQL security path; UTF8 required",
+      "findings": [
+        "PR10-N12"
+      ],
+      "implementation": [
+        "postgres_grants.py",
+        "postgres_audit.py",
+        "security_state.py"
+      ],
+      "tests": [
+        "test_platform_security_findings.py::BoundedDatabaseWaitTests"
+      ],
+      "status": "implemented_tested"
+    },
+    {
+      "id": "REQ-N15",
+      "text": "Key roles, validity windows, rotation, compromise cut-over, encrypted storage, redaction",
+      "findings": [
+        "PR10-N15"
+      ],
+      "implementation": [
+        "agentshield/platform/keys.py"
+      ],
+      "tests": [
+        "test_platform_security_findings.py::KeyLifecycleTests"
+      ],
+      "status": "partial",
+      "limitations": "No HSM/KMS; keyring authenticity is a deployment responsibility; destroy() cannot guarantee erasure on SSDs/journaling filesystems."
+    }
   ]
 }

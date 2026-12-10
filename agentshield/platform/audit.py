@@ -34,6 +34,7 @@ class AuditVerificationStatus(str, Enum):
     ALGORITHM_MISMATCH = "algorithm_mismatch"
     SCHEMA_MISMATCH = "schema_mismatch"
     INVALID_SIGNATURE = "invalid_signature"
+    KEY_NOT_VALID = "key_not_valid"
 
 
 @dataclass(frozen=True)

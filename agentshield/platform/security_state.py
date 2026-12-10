@@ -117,7 +117,7 @@ class PostgresSecurityState:
     """
 
     def __init__(self, connection_factory: Callable[[], Any], *, prefix: str = "agentshield",
-                 lock_timeout_ms: int = 2000, statement_timeout_ms: int = 5000) -> None:
+                 lock_timeout_ms: int = 5000, statement_timeout_ms: int = 10000) -> None:
         if not _IDENT.match(prefix):
             raise ValueError("prefix must be a simple SQL identifier")
         self._connect = connection_factory

@@ -1,0 +1,134 @@
+{
+  "experiment": "coordination-detection-v1",
+  "seed": 20261210,
+  "detectors": [
+    "message_board",
+    "cross_run_flow"
+  ],
+  "configurations": {
+    "structural_only": {
+      "isolated": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "curated": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "shared_cache": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "board": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "slow_board": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "key_channel": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      }
+    },
+    "with_declared_shared_resources": {
+      "isolated": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "curated": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "shared_cache": {
+        "label": "benign",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      },
+      "board": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "slow_board": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 200,
+        "rate": 1.0,
+        "ci95": [
+          0.9812,
+          1
+        ]
+      },
+      "key_channel": {
+        "label": "coordination",
+        "n": 200,
+        "flagged": 0,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0188
+        ]
+      }
+    }
+  }
+}

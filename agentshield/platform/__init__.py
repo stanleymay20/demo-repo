@@ -19,6 +19,9 @@ from .audit import (
     Ed25519AuditVerifier,
     verify_chain,
 )
+from .security_state import InMemorySecurityState, PostgresSecurityState, SecurityStateUnavailable
+from .shared_resources import ResourcePolicy, ResourceSpec, SharedResourceBroker
+from .coordination import CoordinationAnalyzer
 from .communication import (
     AgentCredential,
     AgentRegistry,
@@ -62,6 +65,13 @@ from .signing import (
 from .tools import ToolManifest, ToolRegistry, ToolVerificationStatus
 
 __all__ = [
+    "CoordinationAnalyzer",
+    "InMemorySecurityState",
+    "PostgresSecurityState",
+    "ResourcePolicy",
+    "ResourceSpec",
+    "SecurityStateUnavailable",
+    "SharedResourceBroker",
     "AgentCredential",
     "AgentRegistry",
     "AgentStatus",

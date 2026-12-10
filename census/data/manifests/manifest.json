@@ -1,0 +1,31 @@
+{
+  "built_at": "2026-12-10T14:23:01+00:00",
+  "schema_version": "0.1.0",
+  "acquisitions": [
+    {
+      "source_id": "mitre-atlas",
+      "upstream_revision": "1d789c03d4a76db50bad63c0cd7a1a7e79e23e0e",
+      "artifact_sha256": "e35c866d6a8758643a81c0bb78b83516d96d60eb4f0a7044379ea9e4d500d3ce",
+      "record_count": 85,
+      "adapter": "atlas_case_studies",
+      "adapter_version": "0.1.0"
+    },
+    {
+      "source_id": "avid",
+      "upstream_revision": "8eda5f4e6f74a3738eb980b795c4f813c6e52ca8",
+      "artifact_sha256": "41516b0acfa9b0ca364d9fb27e09eb957144854f08feda6e3122465256aa855a",
+      "record_count": 1794,
+      "adapter": "avid_reports_vulnerabilities",
+      "adapter_version": "0.1.0"
+    },
+    {
+      "source_id": "gaiic-review",
+      "upstream_revision": null,
+      "artifact_sha256": "586bfe72c8cc35d580318f3e8efcd66d6e231680a72fe36a0d6eba62c67a8177",
+      "record_count": 6,
+      "adapter": "review_records",
+      "adapter_version": "0.1.0"
+    }
+  ],
+  "database_sha256": "e839d334777ab3a2b640a595e79063632254536c2fc7200f263c9797d8a00752"
+}

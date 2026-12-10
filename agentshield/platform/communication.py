@@ -38,8 +38,6 @@ Limits that this module cannot remove (see COMMUNICATION_FIREWALL_V1.md):
 
 from __future__ import annotations
 
-from collections import deque
-import heapq
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from enum import Enum
@@ -50,6 +48,8 @@ import re
 from threading import RLock
 from typing import Any, Callable, Iterable, Mapping
 import zlib
+
+from .security_state import InMemorySecurityState, SecurityState, SecurityStateUnavailable
 
 
 MESSAGE_SCHEMA = "agentshield-agent-message-v1"
@@ -218,8 +218,10 @@ class AgentRegistry:
         *,
         audit_trail: Any | None = None,
         clock: Callable[[], datetime] = _utc_now,
+        state: SecurityState | None = None,
     ) -> None:
         self._records: dict[str, _AgentRecord] = {}
+        self._state = state
         self._audit = audit_trail
         self._clock = clock
         self._lock = RLock()
@@ -276,6 +278,9 @@ class AgentRegistry:
         with self._lock:
             record = self._require(agent_id)
             record.status = AgentStatus.REVOKED
+            if self._state is not None:
+                # Durable, shared revocation: every worker using this state sees it.
+                self._state.revoke(agent_id, by, reason)
             self._record("agent_revoked", agent_id, by, reason)
             self._cascade(agent_id, AgentStatus.REVOKED, by, reason)
 
@@ -722,6 +727,7 @@ class CommunicationFirewall:
         audit_trail: Any | None = None,
         clock: Callable[[], datetime] = _utc_now,
         legibility_baselines: Mapping[str, LegibilityBaseline] | None = None,
+        state: SecurityState | None = None,
     ) -> None:
         if not isinstance(policy, CommunicationPolicy):
             raise TypeError("policy must be a CommunicationPolicy")
@@ -731,10 +737,9 @@ class CommunicationFirewall:
         self._audit = audit_trail
         self._clock = clock
         self._baselines = dict(legibility_baselines or {})
-        self._seen: dict[tuple[str, str], datetime] = {}
-        self._expiry_heap: list[tuple[datetime, tuple[str, str]]] = []
-        self._rate: dict[str, deque[datetime]] = {}
-        self._stopped: tuple[str, str] | None = None
+        # Replay, rate, stop and revocation state. In-memory by default; pass a
+        # PostgresSecurityState so that every worker shares one durable truth.
+        self._state: SecurityState = state or InMemorySecurityState(capacity=policy.replay_cache_limit)
         self._lock = RLock()
 
     @property
@@ -747,14 +752,14 @@ class CommunicationFirewall:
         if self._registry.is_agent(by):
             raise PermissionError("an agent cannot operate the emergency stop")
         with self._lock:
-            self._stopped = (by, reason)
+            self._state.set_emergency_stop(by, reason)
             self._log_control("emergency_stop", by, reason)
 
     def resume(self, *, by: str, reason: str) -> None:
         if self._registry.is_agent(by):
             raise PermissionError("an agent cannot lift the emergency stop")
         with self._lock:
-            self._stopped = None
+            self._state.clear_emergency_stop(by, reason)
             self._log_control("emergency_resume", by, reason)
 
     # -- inspection ----------------------------------------------------------------
@@ -769,6 +774,8 @@ class CommunicationFirewall:
                 decision, reasons = self._evaluate(envelope, signature, now, context)
             except _Block as blocked:
                 decision, reasons = CommunicationDecision.BLOCK, (blocked.reason,)
+            except SecurityStateUnavailable:
+                decision, reasons = CommunicationDecision.BLOCK, ("security_state_unavailable",)
             except Exception:  # fail closed on anything unexpected
                 decision, reasons = CommunicationDecision.BLOCK, ("internal_error",)
             return self._finish(decision, reasons, now, context)
@@ -781,7 +788,7 @@ class CommunicationFirewall:
         context: dict[str, Any],
     ) -> tuple[CommunicationDecision, tuple[str, ...]]:
         policy = self._policy
-        if self._stopped is not None:
+        if self._state.emergency_stop() is not None:
             raise _Block("emergency_stop_active")
 
         # 1. Detached strict-JSON snapshot: later mutation of the caller's object is inert.
@@ -827,7 +834,7 @@ class CommunicationFirewall:
         if sender is None:
             raise _Block("unknown_sender")
         sender_status = self._registry.status(body["sender"])
-        if sender_status is AgentStatus.REVOKED:
+        if sender_status is AgentStatus.REVOKED or self._state.is_revoked(body["sender"]):
             raise _Block("sender_revoked")
         if sender_status is AgentStatus.QUARANTINED:
             raise _Block("sender_quarantined")
@@ -836,7 +843,8 @@ class CommunicationFirewall:
         recipient = self._registry.credential(body["recipient"])
         if recipient is None:
             raise _Block("unknown_recipient")
-        if self._registry.status(body["recipient"]) is not AgentStatus.ACTIVE:
+        if (self._registry.status(body["recipient"]) is not AgentStatus.ACTIVE
+                or self._state.is_revoked(body["recipient"])):
             raise _Block("recipient_not_active")
         if body["sender"] == body["recipient"]:
             raise _Block("self_addressed_message")
@@ -865,24 +873,16 @@ class CommunicationFirewall:
             raise _Block("message_expired")
 
         # 5. Replay protection (recorded for every authenticated, in-window message).
-        self._prune_replay_cache(now)
-        replay_key = (body["sender"], body["message_id"])
-        nonce_key = (body["sender"], "nonce:" + body["nonce"])
-        if replay_key in self._seen or nonce_key in self._seen:
+        # Both the message id and the nonce are single-use per sender until expiry. Each is
+        # consumed atomically in the state store; with Postgres this holds across workers.
+        if not self._state.consume("acf:id:" + body["sender"], body["message_id"], expires, now):
             raise _Block("replayed_message")
-        if len(self._seen) + 2 > policy.replay_cache_limit:
-            raise _Block("replay_cache_exhausted")
-        for key in (replay_key, nonce_key):
-            self._seen[key] = expires
-            heapq.heappush(self._expiry_heap, (expires, key))
+        if not self._state.consume("acf:nonce:" + body["sender"], body["nonce"], expires, now):
+            raise _Block("replayed_message")
 
         # 6. Per-sender rate limit (sliding 60 s window).
-        window = self._rate.setdefault(body["sender"], deque())
-        while window and now - window[0] >= timedelta(seconds=60):
-            window.popleft()
-        if len(window) >= policy.max_messages_per_minute:
+        if not self._state.admit_rate("acf:" + body["sender"], policy.max_messages_per_minute, 60, now):
             raise _Block("rate_limited")
-        window.append(now)
 
         # 7. Authorization: capability, channel allowlist, trust boundary.
         if body["message_type"] not in sender.capabilities:
@@ -957,14 +957,6 @@ class CommunicationFirewall:
                 if type(value) is not bool:
                     raise _Block("payload_field_invalid")
         return text_values
-
-    def _prune_replay_cache(self, now: datetime) -> None:
-        # Entries may be dropped once their message could no longer pass the expiry check.
-        heap = self._expiry_heap
-        while heap and heap[0][0] <= now:
-            expiry, key = heapq.heappop(heap)
-            if self._seen.get(key) == expiry:
-                del self._seen[key]
 
     # -- evidence ------------------------------------------------------------------
 

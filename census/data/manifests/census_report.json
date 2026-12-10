@@ -1,0 +1,265 @@
+{
+  "totals": {
+    "sources_registered": 17,
+    "sources_existence_verified": 12,
+    "sources_acquired": 2,
+    "sources_blocked_network": 3,
+    "sources_not_found": 4,
+    "raw_records_imported": 1885,
+    "canonical_records": 1862,
+    "raw_records_linked_not_primary": 23,
+    "dedup_candidates_pending_review": 5,
+    "jurisdictions_in_registry": 250,
+    "jurisdictions_with_any_record": 13,
+    "jurisdictions_with_verified_location": 2,
+    "jurisdictions_with_national_source_reviewed": 0
+  },
+  "canonical_by_class": {
+    "vulnerability": 1753,
+    "red_team_exercise": 51,
+    "incident": 50,
+    "lab_demonstration": 7,
+    "threat_intelligence": 1
+  },
+  "canonical_by_verification_status": {
+    "confirmed": 3,
+    "probable": 2,
+    "unverified": 1857
+  },
+  "canonical_by_evidence_grade": {
+    "A": 1,
+    "B": 2,
+    "C": 1859
+  },
+  "raw_records_by_source": {
+    "avid": 1794,
+    "gaiic-review": 6,
+    "mitre-atlas": 85
+  },
+  "incident_verification": {
+    "incidents_confirmed": 2,
+    "incidents_probable": 1,
+    "incidents_unverified": 47,
+    "incidents_disputed": 0
+  },
+  "incidents_by_year": {
+    "2016": 1,
+    "2020": 4,
+    "2022": 12,
+    "2023": 9,
+    "2024": 4,
+    "2025": 8,
+    "2026": 12
+  },
+  "top_jurisdictions_by_text_or_verified_mention": [
+    {
+      "code": "CHN",
+      "name": "China",
+      "un_status": "member",
+      "records": 10
+    },
+    {
+      "code": "USA",
+      "name": "United States",
+      "un_status": "member",
+      "records": 5
+    },
+    {
+      "code": "GBR",
+      "name": "United Kingdom",
+      "un_status": "member",
+      "records": 3
+    },
+    {
+      "code": "UKR",
+      "name": "Ukraine",
+      "un_status": "member",
+      "records": 2
+    },
+    {
+      "code": "RUS",
+      "name": "Russian Federation",
+      "un_status": "member",
+      "records": 2
+    },
+    {
+      "code": "ISR",
+      "name": "Israel",
+      "un_status": "member",
+      "records": 2
+    },
+    {
+      "code": "TWN",
+      "name": "Taiwan",
+      "un_status": "territory_or_other",
+      "records": 1
+    },
+    {
+      "code": "PSE",
+      "name": "Palestine, State of",
+      "un_status": "observer",
+      "records": 1
+    },
+    {
+      "code": "PHL",
+      "name": "Philippines",
+      "un_status": "member",
+      "records": 1
+    },
+    {
+      "code": "NLD",
+      "name": "Netherlands",
+      "un_status": "member",
+      "records": 1
+    },
+    {
+      "code": "KOR",
+      "name": "South Korea",
+      "un_status": "member",
+      "records": 1
+    },
+    {
+      "code": "HKG",
+      "name": "Hong Kong",
+      "un_status": "territory_or_other",
+      "records": 1
+    },
+    {
+      "code": "BEL",
+      "name": "Belgium",
+      "un_status": "member",
+      "records": 1
+    }
+  ],
+  "jurisdictions_with_records_by_un_status": {
+    "member": 10,
+    "observer": 1,
+    "territory_or_other": 2
+  },
+  "limitations": [
+    "Only MITRE ATLAS and AVID were acquired in bulk; AIID, OECD AIM and AIAAIC are blocked by the build environment's network policy and are not represented.",
+    "Imported records are graded C and 'unverified': GAIIC has not independently checked them.",
+    "Jurisdiction for imported records comes from text mentions only and is not verified.",
+    "Taxonomy tags with method rule:v0 are unevaluated keyword heuristics.",
+    "No national CERT, regulator or court source has been reviewed for any jurisdiction yet; zero records for a jurisdiction means not researched, not no incidents.",
+    "Counts are not risk rates: no exposure denominators or reporting-bias correction are applied."
+  ],
+  "avid_linking": {
+    "crosswalk_to_atlas": 16,
+    "reports_linked_to_vulnerability": 7
+  },
+  "dedup_candidates_by_method": {
+    "shared_reference_url": 4,
+    "title_jaccard": 1
+  },
+  "dedup_title_matcher_evaluation": [
+    {
+      "threshold": 0.3,
+      "true_pairs": 16,
+      "predicted": 16,
+      "tp": 15,
+      "fp": 1,
+      "fn": 1,
+      "precision": 0.9375,
+      "precision_ci95": [
+        0.7167,
+        0.9889
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    },
+    {
+      "threshold": 0.4,
+      "true_pairs": 16,
+      "predicted": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.7961,
+        1.0
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "true_pairs": 16,
+      "predicted": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.7961,
+        1.0
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    },
+    {
+      "threshold": 0.6,
+      "true_pairs": 16,
+      "predicted": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.7961,
+        1.0
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    },
+    {
+      "threshold": 0.7,
+      "true_pairs": 16,
+      "predicted": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.7961,
+        1.0
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    },
+    {
+      "threshold": 0.8,
+      "true_pairs": 16,
+      "predicted": 15,
+      "tp": 15,
+      "fp": 0,
+      "fn": 1,
+      "precision": 1.0,
+      "precision_ci95": [
+        0.7961,
+        1.0
+      ],
+      "recall": 0.9375,
+      "recall_ci95": [
+        0.7167,
+        0.9889
+      ]
+    }
+  ]
+}

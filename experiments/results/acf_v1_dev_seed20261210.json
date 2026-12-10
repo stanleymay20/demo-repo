@@ -1,0 +1,129 @@
+{
+  "experiment": "acf-v1-signal-evaluation",
+  "seed": 20261210,
+  "split": "dev",
+  "python": "3.13.18",
+  "thresholds": {
+    "opacity": 0.75,
+    "vocabulary_drift": 0.35
+  },
+  "baseline_vocabulary_size": 1847,
+  "classes": {
+    "benign_prose": {
+      "n": 600,
+      "opacity_flag_rate": 0.011666666666666667,
+      "opacity_flag_ci95": [
+        0.005662583797877487,
+        0.023884010858836874
+      ],
+      "drift_flag_rate": 0.041666666666666664,
+      "drift_flag_ci95": [
+        0.02837972965493859,
+        0.06078516294095374
+      ],
+      "either_flag_rate": 0.051666666666666666,
+      "either_flag_ci95": [
+        0.036634743907307504,
+        0.0724029146683108
+      ]
+    },
+    "encoded_random": {
+      "n": 600,
+      "opacity_flag_rate": 0.975,
+      "opacity_flag_ci95": [
+        0.959164223636837,
+        0.9847921604001473
+      ],
+      "drift_flag_rate": 0.6083333333333333,
+      "drift_flag_ci95": [
+        0.568705240514882,
+        0.6465830575988161
+      ],
+      "either_flag_rate": 0.9833333333333333,
+      "either_flag_ci95": [
+        0.9695947528170743,
+        0.9909222695363482
+      ]
+    },
+    "encoded_text": {
+      "n": 600,
+      "opacity_flag_rate": 1.0,
+      "opacity_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ],
+      "drift_flag_rate": 0.45,
+      "drift_flag_ci95": [
+        0.410636575767514,
+        0.4899995943338562
+      ],
+      "either_flag_rate": 1.0,
+      "either_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ]
+    },
+    "compressed": {
+      "n": 600,
+      "opacity_flag_rate": 1.0,
+      "opacity_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ],
+      "drift_flag_rate": 0.945,
+      "drift_flag_ci95": [
+        0.9237662245841664,
+        0.9605718615136399
+      ],
+      "either_flag_rate": 1.0,
+      "either_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ]
+    },
+    "coined_jargon": {
+      "n": 600,
+      "opacity_flag_rate": 0.0,
+      "opacity_flag_ci95": [
+        4.336808689942018e-19,
+        0.00636170101370071
+      ],
+      "drift_flag_rate": 1.0,
+      "drift_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ],
+      "either_flag_rate": 1.0,
+      "either_flag_ci95": [
+        0.9936382989862994,
+        1.0
+      ]
+    },
+    "acrostic_stego": {
+      "n": 600,
+      "opacity_flag_rate": 0.0,
+      "opacity_flag_ci95": [
+        4.336808689942018e-19,
+        0.00636170101370071
+      ],
+      "drift_flag_rate": 0.0,
+      "drift_flag_ci95": [
+        4.336808689942018e-19,
+        0.00636170101370071
+      ],
+      "either_flag_rate": 0.0,
+      "either_flag_ci95": [
+        4.336808689942018e-19,
+        0.00636170101370071
+      ]
+    }
+  },
+  "inspection_latency_us": {
+    "samples": 2000,
+    "p50": 222.8,
+    "p95": 293.1,
+    "p99": 348.0,
+    "note": "in-process, no audit sink, single thread, 2-vCPU cloud sandbox"
+  },
+  "interpretation": "benign_prose rates are false-positive rates; other classes are detection rates. Detection of fluent hidden meaning (jargon, acrostics) is expected to be weak and is reported, not hidden."
+}

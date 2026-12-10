@@ -19,6 +19,23 @@ from .audit import (
     Ed25519AuditVerifier,
     verify_chain,
 )
+from .communication import (
+    AgentCredential,
+    AgentRegistry,
+    AgentStatus,
+    ChannelRule,
+    CommunicationDecision,
+    CommunicationFirewall,
+    CommunicationPolicy,
+    CommunicationVerdict,
+    FieldKind,
+    FieldSpec,
+    LegibilityBaseline,
+    MessageEnvelope,
+    MessageSchema,
+    build_message,
+    sign_message,
+)
 from .authorization import AuthorizationScope, ScopeStatus, check_action_scope
 from .events import ExecutionAuditEvent, evaluation_digest
 from .effects import effect_digest, check_effect_scope
@@ -45,6 +62,21 @@ from .signing import (
 from .tools import ToolManifest, ToolRegistry, ToolVerificationStatus
 
 __all__ = [
+    "AgentCredential",
+    "AgentRegistry",
+    "AgentStatus",
+    "ChannelRule",
+    "CommunicationDecision",
+    "CommunicationFirewall",
+    "CommunicationPolicy",
+    "CommunicationVerdict",
+    "FieldKind",
+    "FieldSpec",
+    "LegibilityBaseline",
+    "MessageEnvelope",
+    "MessageSchema",
+    "build_message",
+    "sign_message",
     "ActionRisk",
     "AnchorPublication",
     "AnchorReceipt",

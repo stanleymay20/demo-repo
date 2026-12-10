@@ -19,6 +19,8 @@ from .audit import (
     Ed25519AuditVerifier,
     verify_chain,
 )
+from .tenancy import TenantBoundAuditTrail, TenantIsolationError, TenantStreams, export_tenant_bundle, verify_tenant_bundle
+from .keys import EncryptedKeyStore, KeyRole, Keyring, KeyringAuditVerifier, PublicKeyRecord, RedactingFilter
 from .security_state import InMemorySecurityState, PostgresSecurityState, SecurityStateUnavailable
 from .shared_resources import ResourcePolicy, ResourceSpec, SharedResourceBroker
 from .coordination import CoordinationAnalyzer
@@ -65,6 +67,17 @@ from .signing import (
 from .tools import ToolManifest, ToolRegistry, ToolVerificationStatus
 
 __all__ = [
+    "EncryptedKeyStore",
+    "KeyRole",
+    "Keyring",
+    "KeyringAuditVerifier",
+    "PublicKeyRecord",
+    "RedactingFilter",
+    "TenantBoundAuditTrail",
+    "TenantIsolationError",
+    "TenantStreams",
+    "export_tenant_bundle",
+    "verify_tenant_bundle",
     "CoordinationAnalyzer",
     "InMemorySecurityState",
     "PostgresSecurityState",

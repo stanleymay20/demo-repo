@@ -23,14 +23,26 @@ from .integrity import scope_digest
 _TABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
+
+def _positive_ms(value: int) -> int:
+    if type(value) is not int or value <= 0:
+        raise ValueError("timeouts must be positive integers (milliseconds)")
+    return value
+
+
 class PostgresGrantAuthority:
     """Atomic single-use grant lifecycle and single-credit delegation across workers."""
 
-    def __init__(self, connection_factory: Callable[[], Any], *, table_name: str = "agentshield_grants"):
+    def __init__(self, connection_factory: Callable[[], Any], *, table_name: str = "agentshield_grants",
+                 lock_timeout_ms: int = 5000, statement_timeout_ms: int = 10000):
         if not _TABLE_RE.fullmatch(table_name):
             raise ValueError("table_name must be a simple SQL identifier")
         self._connection_factory = connection_factory
         self._table = table_name
+        # Finding N12: bounded waits. A stuck lock or statement raises (the caller denies)
+        # instead of blocking every governed action indefinitely.
+        self._lock_timeout_ms = _positive_ms(lock_timeout_ms)
+        self._statement_timeout_ms = _positive_ms(statement_timeout_ms)
 
     @staticmethod
     def _normalize_time(value: datetime) -> datetime:
@@ -45,6 +57,8 @@ class PostgresGrantAuthority:
             if conn.autocommit:
                 raise ValueError("grant authority requires autocommit=False for row-lock safety")
             with conn.cursor() as cur:
+                cur.execute(f"SET LOCAL lock_timeout = {self._lock_timeout_ms}")
+                cur.execute(f"SET LOCAL statement_timeout = {self._statement_timeout_ms}")
                 yield cur
             conn.commit()
         except Exception:
@@ -103,6 +117,9 @@ class PostgresGrantAuthority:
 
     def ensure_schema(self) -> None:
         with self._transaction() as cur:
+            cur.execute("SHOW server_encoding")
+            if str(cur.fetchone()[0]).upper() not in ("UTF8", "UTF-8"):
+                raise ValueError("AgentShield requires a UTF8 PostgreSQL database")
             cur.execute(f"""
                 CREATE TABLE IF NOT EXISTS {self._table} (
                     grant_id TEXT PRIMARY KEY, scope_digest TEXT NOT NULL,

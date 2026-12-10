@@ -15,6 +15,10 @@ dependencies = []
 postgres = ["psycopg[binary]==3.3.6"]
 signing = ["cryptography>=50.0.0,<51.0.0"]
 full = ["psycopg[binary]==3.3.6", "cryptography>=50.0.0,<51.0.0"]
+mcp = ["mcp>=1.30,<2", "cryptography>=50.0.0,<51.0.0"]
+
+[project.scripts]
+agentshield = "agentshield.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["agentshield*"]

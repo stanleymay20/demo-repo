@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "tenant": "my-team",
+  "principal": "developer",
+  "review_timeout_seconds": 120,
+  "grant_ttl_seconds": 300,
+  "tools": {
+    "read_file": {"capabilities": ["read_data"]},
+    "read_text_file": {"capabilities": ["read_data"]},
+    "list_directory": {"capabilities": ["list_metadata"]},
+    "search_files": {"capabilities": ["list_metadata"]},
+    "write_file": {"capabilities": ["write_data"]},
+    "edit_file": {"capabilities": ["overwrite_data"]}
+  }
+}
